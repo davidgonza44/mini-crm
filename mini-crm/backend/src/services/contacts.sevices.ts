@@ -6,8 +6,8 @@ type Contact = {
     id: number,
     name: string,
     email: string,
-    phone: number,
-    companyId: number
+    phone: string,
+    companyId?: number
 }
 
 type createContactDto = {
@@ -48,7 +48,7 @@ export const contactsService = (contactsRepo : ContactsRepo) => ({
     },
 
     async createContact(contactInfo : createContactDto){
-        
+
     },
 
     async updateContact(id: string , info : updateContactDto){
@@ -66,6 +66,10 @@ export const contactsService = (contactsRepo : ContactsRepo) => ({
     },
 
     async deleteContact(id : string){
+        const contact = contactsRepo.findById(id)
+        if (!contact){
+            throw new NotFoundError("No se puede eliminar el contacto porque no existe.")
+        }
         await contactsRepo.delete(id)
     },
 
