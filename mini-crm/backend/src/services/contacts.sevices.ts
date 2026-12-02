@@ -1,5 +1,5 @@
 import { updateContact } from "../controllers/contacts.controllers.js";
-import { NotFoundError } from "../errors.js";
+import { ConflictError, NotFoundError } from "../errors.js";
 import { ValidationError } from "../errors.js";
 
 type Contact = {
@@ -26,10 +26,11 @@ type updateContactDto = {
 
 
 interface ContactsRepo{
-    findAll(): Contact[];
-    findById(id : string): Contact;
-    create(contact : createContactDto) : Contact;
-    update(id : string , contact: updateContactDto) : Contact;
+    findAll(): Promise<Contact[]>;
+    findById(id : string): Promise<Contact>;
+    findByEmail(email : string) : Promise<Contact>;
+    create(contact : createContactDto) : Promise<Contact>;
+    update(id : string , contact: updateContactDto) : Promise<Contact>;
     delete(id: string) : void;
 }
 
@@ -48,7 +49,11 @@ export const contactsService = (contactsRepo : ContactsRepo) => ({
     },
 
     async createContact(contactInfo : createContactDto){
-
+        const existingContact = await contactsRepo.findByEmail(contactInfo.email)
+        if (existingContact){
+            throw new ConflictError("El contacto ya existe")
+        }
+        return await contactsRepo.create(contactInfo)
     },
 
     async updateContact(id: string , info : updateContactDto){
@@ -57,7 +62,7 @@ export const contactsService = (contactsRepo : ContactsRepo) => ({
             throw new NotFoundError("Contacto no existe")
         }
 
-        if (Object.keys(info).length === 0 || !info){
+        if (!info || Object.keys(info).length === 0 ){
             throw new ValidationError("Debe actualizarse al menos un campo")
         }
 
@@ -66,7 +71,7 @@ export const contactsService = (contactsRepo : ContactsRepo) => ({
     },
 
     async deleteContact(id : string){
-        const contact = contactsRepo.findById(id)
+        const contact = await contactsRepo.findById(id)
         if (!contact){
             throw new NotFoundError("No se puede eliminar el contacto porque no existe.")
         }

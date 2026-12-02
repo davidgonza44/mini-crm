@@ -1,6 +1,9 @@
 import { type Request, type Response } from "express";
+import { contactsService } from "../services/contacts.sevices.js";
+
 
 export function getContacts( req : Request, res: Response) {
+   
     return res.status(200).json({
         "message": "Lista de contactos",
         "data": {

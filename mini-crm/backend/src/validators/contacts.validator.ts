@@ -1,5 +1,4 @@
-import { param, body } from "express-validator";
-import { ValidationError } from "../errors.js";
+import { param, body, checkExact } from "express-validator";
 
 
 export const getContactValidator = () => {
@@ -14,24 +13,10 @@ export const updateContactValidator = () => {
     const validations = [
         param("id").notEmpty().isUUID(),
         body("email").optional().notEmpty().isEmail() , 
-        body("name").optional().notEmpty(), 
-        body("phone").optional().notEmpty(),
+        body("name").optional().notEmpty().isString(), 
+        body("phone").optional().notEmpty().isString(),
         body("companyId").optional().isUUID(),
-        body().custom((value) => {
-            if (Object.keys(value).length === 0 ){
-                throw new ValidationError("Debe haber un campo al menos para actualizar")
-            }
-
-            const lista = Object.keys(value)
-            const isTrue = lista.some((value) => {
-                return ["name", "email", "companyId", "phone"].includes(value)
-            })
-
-            if (!isTrue){
-                throw new ValidationError("Debe haber un campo al menos para actualizar")
-            }
-
-        })
+        checkExact()
     ]
 
     return validations
@@ -40,9 +25,10 @@ export const updateContactValidator = () => {
 export const createContactValidator = () => {
     const validations = [
         body("email").notEmpty().isEmail() , 
-        body("name").notEmpty(), 
-        body("phone").notEmpty(),
-        body("companyId").optional().isUUID()
+        body("name").notEmpty().isString(), 
+        body("phone").notEmpty().isString(),
+        body("companyId").optional().isUUID(),
+        checkExact()
     ]
 
     return validations
