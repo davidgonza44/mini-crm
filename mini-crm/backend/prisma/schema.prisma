@@ -14,9 +14,158 @@ datasource db {
 
 
 model Contact {
-  id String @id() @default(uuid())
+  id String @id() @default(uuid()) @db.Uuid
+  identity Identity @default(HIM)
+  firstName String
+  lastName String
+  email Email[]
+  phone PhoneNumber[]
+  name String?
+  title String?
+  backgroundInfo String? @db.VarChar(150)
+  linkedinUrl String?
+  company Company?
+  accountManager User? @relation(fields: [accountManagerId], references: [id])
+  accountManagerId String? @unique
+  hasNewsletter Boolean @default(false)
+  status Status @default(None)
+  date DateTime?
+  note Note[]
+  tag Tag[]
+  task Tasks[]
+  attachment Attachment[]
+  addedOn DateTime now()
+  updatedAt DateTime @updatedAt
+}
+
+model PhoneNumber{
+  id String @id() @default(uuid()) @db.Uuid
+  number String
+  type EmailPhoneNumberTypes @default(WORK)
+  contact Contact @relation(fields: [contactId], references: [id])
+  contactId String @db.Uuid
+}
+
+model Tasks{
+  id String @id() @default(uuid()) @db.Uuid
+  description String @db.VarChar(300)
+  duedate DateTime 
+  type TaskType
+  contact Contact @relation(fields: [contactId], references: [id])
+  contactId String @db.Uuid
+}
+
+model Email{
+  id String @id() @default(uuid()) @db.Uuid
   email String @unique
+  type EmailPhoneNumberTypes @default(WORK)
+  contact Contact @relation(fields: [contactId], references: [id])
+  contactId String @db.Uuid
+}
+
+model Tag{
+  id String @id() @default(uuid()) @db.Uuid
+  name String @db.VarChar(15)
+  Color Color
+  contact Contact @relation(fields: [contactId], references: [id])
+  contactId String @db.Uuid
+}
+
+model User{
+  firstName String
+  password String
+  lastName String
+  email String
+  isAdmin @Boolean default(false)
+  disabled @Boolean default(false)
+}
+
+model Company{
   name String
-  phone String
-  companyId Company @relation(fields: [companyId], references: [id])
+  website String?
+  linkedinUrl String?
+  phone EmailPhoneNumberTypes? @default(WORK)
+  size NumberOfEmployees?
+  adress String?
+  City String?
+  Country String?
+  state String?
+  photo String?
+  description String @db.VarChar(700)
+  accountManager User?
+  revenue Int?
+  zipCode String?
+  taxIdentifier Int?
+  contact Contact? @relations(fields: [contactId], references: [id])
+  contactId String? @db.Uuid
+  sector Sector?
+
+}
+
+model Note{
+  id String @id @default(uuid())
+  note @db.VarChar(1000)
+  contact Contact @relation(fields: [contactId], references: [id])
+  contactId String @db.Uuid
+}
+
+model Attachment{
+  id String @default(uuid()) @db.Uuid
+  contact Contact @relation(fields: [contactId], references: [id])
+  contactId String @db.Uuid
+}
+
+enum EmailPhoneNumberTypes{
+  WORK
+  HOME
+  OTHER
+}
+
+enum NumberOfEmployees{
+  SMALL @map("1 employee")
+  MEDIUM @map("2-9 employees")
+  BIG @map("10-49 employees") 
+  HUGE  @map("50-249 employees")
+  CORPORATION @map("250 or more employees")
+}
+
+enum Status {
+  NONE @map("None")
+  COLD @map("Cold")
+  WARM @map("Warm")
+  HOT @map("Hot")
+  INCONTRACT @map("In Contract")
+}
+
+enum Identity{
+  HIM @map("He/Him")
+  HER @map("She/Her)
+  THEM @map("They/Them)
+}
+
+
+enum Sector {
+  COMMUNICATION_SERVICES @map("Communication Services")
+  CONSUMER_DISCRETIONARY @map("Consumer Discretionary")
+  CONSUMER_STAPLES       @map("Consumer Staples")
+  ENERGY                 @map("Energy")
+  FINANCIALS             @map("Financials")
+  HEALTH_CARE            @map("Health Care")
+  INDUSTRIALS            @map("Industrials")
+  INFORMATION_TECHNOLOGY @map("Information Technology")
+  MATERIALS              @map("Materials")
+  REAL_ESTATE            @map("Real Estate")
+  UTILITIES              @map("Utilities")
+}
+
+enum TaskType{
+  NONE  @map("None")
+  EMAIL @map("Email")
+  DEMO   @map("Demo")
+  LUNCH @map("Lunch")
+  MEETING @map("Meeting")
+  FOLLOW-UP @map("Follow-up")
+  THANK_YOU @map("Thank you")
+  SHIP @map("Ship")
+  CALL @map("Call")
 }
