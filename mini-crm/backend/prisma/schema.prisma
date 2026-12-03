@@ -99,7 +99,20 @@ model Company{
   contact Contact? @relations(fields: [contactId], references: [id])
   contactId String? @db.Uuid
   sector Sector?
+  deal Deal[]
+}
 
+model Deal{
+  id String @id @default(uuid())
+  name String
+  description String?
+  company Company
+  budget Int
+  expectedClosingDate DateTime
+  category Category?
+  stage Stage default(OPPORTUNITY)
+  contact Contact? @relations(fields: [contactId], references: [id])
+  contactId String? @db.Uuid
 }
 
 model Note{
@@ -119,6 +132,14 @@ enum EmailPhoneNumberTypes{
   WORK
   HOME
   OTHER
+}
+
+enum Category{
+  OTHER  @map("Other")
+  COPYWRITING @map("Copywriting")
+  PRINT_PROJECT @map("Print Project")
+  WEB_DESIGN @map("Web Design")
+  UI_DESIGN @map("UI Design")
 }
 
 enum NumberOfEmployees{
@@ -141,6 +162,15 @@ enum Identity{
   HIM @map("He/Him")
   HER @map("She/Her)
   THEM @map("They/Them)
+}
+
+enum Stage{
+  OPPORTUNITY 
+  PROPOSAL_SENT
+  IN_NEGOTIATION
+  WON 
+  Closed_Lost
+  DELAYED
 }
 
 
