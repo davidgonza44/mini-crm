@@ -22,7 +22,7 @@
     // "lib": ["esnext"],
     // "types": ["node"],
     // and npm install -D @types/node
-    "rootDir": "src/",
+    "rootDir": "./",
     "outDir": "dist/",
     "strictNullChecks": true,
     "strictPropertyInitialization": true,
