@@ -11,7 +11,8 @@ export const deleteContactValidator = () => {
 
 export const updateContactValidator = () => {
     const validations = [
-        param("id").notEmpty().isUUID(),
+        param("id").notEmpty().isUUID()
+        .bail(),
         body("email").optional().notEmpty().isEmail() , 
         body("name").optional().notEmpty().isString(), 
         body("phone").optional().notEmpty().isString(),

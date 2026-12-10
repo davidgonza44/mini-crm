@@ -3,6 +3,7 @@ import type { TaskCreateInput, TaskModel, TaskUpdateInput } from "../../../gener
 import BaseRepository from "../BaseRepository.js";
 import type { ITaskRepository } from "../interfaces/task.repository.interface.js";
 import type { ITaskQueryParameters } from "../interfaces/task.repository.interface.js";
+import type {CreateTaskPayload} from "../../repositories/interfaces/task.repository.interface.js"
 
 export class TaskRepository extends BaseRepository implements ITaskRepository{
 
@@ -32,16 +33,19 @@ export class TaskRepository extends BaseRepository implements ITaskRepository{
         })
     }
 
-    async createTask(payload: TaskCreateInput): Promise<TaskModel> {
+    async createTask(payload: CreateTaskPayload): Promise<TaskModel> {
         return await this.prismaClient.task.create({
             data: {
-                ...payload
-            }
+                ...payload,
+                contact : {
+                    connect: { id : payload.contactId}
+                }
+            },
         })
     }
 
-    async deleteTask(id: string): Promise<void> {
-        await this.prismaClient.task.delete({
+    async deleteTask(id: string): Promise<TaskModel> {
+        return await this.prismaClient.task.delete({
             where: {id}
         })
     }
