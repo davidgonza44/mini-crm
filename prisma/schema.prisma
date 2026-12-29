@@ -1,0 +1,265 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+// necesito restricciones de integridad para nota y attachement
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Contact {
+  id               String        @id() @default(uuid()) @db.Uuid
+  identity         Identity?
+  firstName        String
+  lastName         String
+  email            Email[]
+  phone            PhoneNumber[]
+  title            String?
+  photoUrl         String?
+  photoPublicId    String?
+  backgroundInfo   String?       @db.VarChar(150)
+  linkedinUrl      String?
+  company          Company?      @relation(fields: [companyId], references: [id])
+  companyId        String?       @db.Uuid
+  accountManager   User          @relation(fields: [accountManagerId], references: [id])
+  accountManagerId String        @db.Uuid
+  hasNewsletter    Boolean       @default(false)
+  status           Status        @default(NONE)
+  note             Note[]
+  tag              Tag[]
+  task             Task[]
+  deal             Deal[]
+  lastSeen         DateTime      @default(now())
+  addedOn          DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  deletedAt        DateTime?
+
+  @@index([companyId, accountManagerId])
+}
+
+model Task {
+  id          String   @id() @default(uuid()) @db.Uuid
+  description String   @db.VarChar(300)
+  dueDate     DateTime
+  type        TaskType
+  completed   Boolean  @default(false)
+  contact     Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contactId   String   @db.Uuid
+
+  @@index([contactId])
+}
+
+model User {
+  id        String    @id() @default(uuid()) @db.Uuid
+  firstName String
+  password  String
+  lastName  String
+  email     String    @unique
+  contact   Contact[]
+  company   Company[]
+  isAdmin   Boolean   @default(false)
+  disabled  Boolean   @default(false)
+}
+
+model Company {
+  id               String             @id() @default(uuid()) @db.Uuid
+  name             String             @unique
+  website          String?
+  linkedinUrl      String?
+  size             NumberOfEmployees?
+  address          String?
+  city             String?
+  country          String?
+  state            String?
+  photo            String?
+  description      String?            @db.VarChar(700)
+  accountManager   User               @relation(fields: [accountManagerId], references: [id])
+  accountManagerId String             @db.Uuid
+  revenue          Decimal?           @db.Decimal(13, 2)
+  zipCode          String?
+  taxIdentifier    String?            @unique
+  contact          Contact[]
+  sector           Sector?
+  deal             Deal[]
+}
+
+model Deal {
+  id                  String    @id @default(uuid()) @db.Uuid
+  name                String
+  description         String?
+  company             Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId           String    @db.Uuid
+  budget              Decimal   @db.Decimal(13, 2)
+  expectedClosingDate DateTime
+  category            Category?
+  stage               Stage     @default(OPPORTUNITY)
+  contact             Contact[]
+  note                Note[]
+}
+
+model Email {
+  id        String                @id() @default(uuid()) @db.Uuid
+  email     String                @unique
+  type      EmailPhoneNumberTypes @default(WORK)
+  contact   Contact               @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contactId String                @db.Uuid
+}
+
+model Tag {
+  id      String    @id() @default(uuid()) @db.Uuid
+  name    String    @unique @db.VarChar(15)
+  color   Color
+  contact Contact[]
+}
+
+model Note {
+  id         String       @id @default(uuid()) @db.Uuid
+  note       String       @db.VarChar(1000)
+  activityAt DateTime?
+  attachment Attachment[]
+  status     Status?
+  contact    Contact?     @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contactId  String?      @db.Uuid
+  deal       Deal?        @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  dealId     String?      @db.Uuid
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@index([contactId, dealId])
+}
+
+model Attachment {
+  id        String   @id @default(uuid()) @db.Uuid
+  note      Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  noteId    String   @db.Uuid
+  filename  String
+  mimeType  String
+  fileSize  Int
+  resourceType String
+  url       String   @db.VarChar(500)
+  publicId  String   @db.VarChar(255)
+  createdAt DateTime @default(now())
+
+  @@index([noteId])
+}
+
+model PhoneNumber {
+  id        String                @id() @default(uuid()) @db.Uuid
+  number    String                @unique
+  type      EmailPhoneNumberTypes @default(WORK)
+  contact   Contact               @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contactId String                @db.Uuid
+}
+
+model CloudinaryDeletionJob {
+  id            String                   @id @default(uuid())
+  publicId      String
+  resourceType  String
+  status        CloudinaryDeletionStatus @default(PENDING)
+  nextAttemptAt DateTime                 @default(now())
+  attempts      Int                      @default(0)
+  lastError     String?
+  createdAt     DateTime                 @default(now())
+  completedAt   DateTime?
+  lockedUntil   DateTime?
+
+  @@index([status, nextAttemptAt])
+}
+
+enum CloudinaryDeletionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  PROCESSING
+}
+
+enum EmailPhoneNumberTypes {
+  WORK
+  HOME
+  OTHER
+}
+
+enum Category {
+  OTHER         @map("Other")
+  COPYWRITING   @map("Copywriting")
+  PRINT_PROJECT @map("Print Project")
+  WEB_DESIGN    @map("Web Design")
+  UI_DESIGN     @map("UI Design")
+}
+
+enum NumberOfEmployees {
+  SMALL       @map("1 employee")
+  MEDIUM      @map("2-9 employees")
+  BIG         @map("10-49 employees")
+  HUGE        @map("50-249 employees")
+  CORPORATION @map("250 or more employees")
+}
+
+enum Status {
+  NONE       @map("None")
+  COLD       @map("Cold")
+  WARM       @map("Warm")
+  HOT        @map("Hot")
+  INCONTRACT @map("In Contract")
+}
+
+enum Identity {
+  HIM  @map("He/Him")
+  HER  @map("She/Her")
+  THEM @map("They/Them")
+}
+
+enum Stage {
+  OPPORTUNITY
+  PROPOSAL_SENT
+  IN_NEGOTIATION
+  WON
+  LOST
+  DELAYED
+}
+
+enum Color {
+  BEIGE_ARENA      @map("Beige Arena")
+  CREMA            @map("Crema")
+  ROSA_PALIDO      @map("Rosa Palido")
+  ROSA_PASTEL      @map("Rosa Pastel")
+  VERDE_MENTA      @map("Verde Menta")
+  VERDE_SAVIA      @map("Verde Salvia Claro")
+  BLANCO_HUMO      @map("Blanco Humo")
+  AZUL_HIELO       @map("Azul Hielo")
+  AZUL_PASTEL      @map("Azul pastel")
+  AZUL_CIELO_CLARO @map("Azul Cielo Claro")
+}
+
+enum Sector {
+  COMMUNICATION_SERVICES @map("Communication Services")
+  CONSUMER_DISCRETIONARY @map("Consumer Discretionary")
+  CONSUMER_STAPLES       @map("Consumer Staples")
+  ENERGY                 @map("Energy")
+  FINANCIALS             @map("Financials")
+  HEALTH_CARE            @map("Health Care")
+  INDUSTRIALS            @map("Industrials")
+  INFORMATION_TECHNOLOGY @map("Information Technology")
+  MATERIALS              @map("Materials")
+  REAL_ESTATE            @map("Real Estate")
+  UTILITIES              @map("Utilities")
+}
+
+enum TaskType {
+  NONE      @map("None")
+  EMAIL     @map("Email")
+  DEMO      @map("Demo")
+  LUNCH     @map("Lunch")
+  MEETING   @map("Meeting")
+  FOLLOWUP  @map("Follow-up")
+  THANK_YOU @map("Thank you")
+  SHIP      @map("Ship")
+  CALL      @map("Call")
+}
