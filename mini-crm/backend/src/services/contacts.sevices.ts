@@ -1,83 +1,64 @@
-import { updateContact } from "../controllers/contacts.controllers.js";
 import { ConflictError, NotFoundError } from "../errors.js";
 import { ValidationError } from "../errors.js";
-
-type Contact = {
-    id: number,
-    name: string,
-    email: string,
-    phone: string,
-    companyId?: number
-}
-
-type createContactDto = {
-    name: string,
-    email: string,
-    phone: number,
-    companyId: number
-}
+import type {IContactsRepository, IContactQueryParameters} from "../repositories/interfaces/contacts.repository.interface.js";
+import type { createContactDto, updateContactDto } from "./dto/contact.dto.js";
 
 
-type updateContactDto = {
-    name?: string,
-    email?: string,
-    phone?: number,
-}
+export const contactsService = (contactsRepo : IContactsRepository) => ({
 
-
-interface ContactsRepo{
-    findAll(): Promise<Contact[]>;
-    findById(id : string): Promise<Contact>;
-    findByEmail(email : string) : Promise<Contact>;
-    create(contact : createContactDto) : Promise<Contact>;
-    update(id : string , contact: updateContactDto) : Promise<Contact>;
-    delete(id: string) : void;
-}
-
-
-export const contactsService = (contactsRepo : ContactsRepo) => ({
-    async getContacts() {
-        return await contactsRepo.findAll()
+    async getContacts(query?: IContactQueryParameters) {
+        return contactsRepo.getAllContacts(query)
     },
 
     async getContact(id : string){   
-        const contact = await contactsRepo.findById(id)
+        const contact = await contactsRepo.getContact(id)
         if (!contact){
             throw new NotFoundError("Contacto no encontrado")
         }
         return contact     
     },
 
-    async createContact(contactInfo : createContactDto){
-        const existingContact = await contactsRepo.findByEmail(contactInfo.email)
-        if (existingContact){
-            throw new ConflictError("El contacto ya existe")
-        }
-        return await contactsRepo.create(contactInfo)
+    async createContact(data : createContactDto){
+        return contactsRepo.createContact(data)
     },
 
     async updateContact(id: string , info : updateContactDto){
-        const contact = await contactsRepo.findById(id)
-        if (!contact){
-            throw new NotFoundError("Contacto no existe")
-        }
-
         if (!info || Object.keys(info).length === 0 ){
             throw new ValidationError("Debe actualizarse al menos un campo")
         }
 
-        const updatedContact = await contactsRepo.update(id, info)
+        const contact = await contactsRepo.getContact(id)
+        if (!contact){
+            throw new NotFoundError("Contacto no existe")
+        }
+
+
+        const updatedContact = await contactsRepo.updateContact(id, info)
         return updatedContact
     },
 
     async deleteContact(id : string){
-        const contact = await contactsRepo.findById(id)
+        const contact = await contactsRepo.getContact(id)
         if (!contact){
             throw new NotFoundError("No se puede eliminar el contacto porque no existe.")
         }
-        await contactsRepo.delete(id)
+        return contactsRepo.deleteContact(id)
     },
 
+    async assignTagToContact(contactId: string, tagId : string ){
+        const contact = await contactsRepo.getContact(contactId)
+        if (!contact){
+            throw new NotFoundError("No se puede eliminar el contacto porque no existe.")
+        }
+        return contactsRepo.assignTagToContact(contactId, tagId)
+    },
 
+    async unassignTagFromContact(contactId: string, tagId : string){
+        const contact = await contactsRepo.getContact(contactId)
+        if (!contact){
+            throw new NotFoundError("No se puede eliminar el contacto porque no existe.")
+        }
+        return contactsRepo.unassignTagFromContact(contactId, tagId)
+    }
 
 })

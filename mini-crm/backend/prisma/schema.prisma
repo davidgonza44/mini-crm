@@ -22,6 +22,8 @@ model Contact {
   email            Email[]
   phone            PhoneNumber[]
   title            String?
+  photoUrl         String?
+  photoPublicId    String?
   backgroundInfo   String?       @db.VarChar(150)
   linkedinUrl      String?
   company          Company?      @relation(fields: [companyId], references: [id])
@@ -30,13 +32,14 @@ model Contact {
   accountManagerId String        @db.Uuid
   hasNewsletter    Boolean       @default(false)
   status           Status        @default(NONE)
-  date             DateTime?
   note             Note[]
   tag              Tag[]
   task             Task[]
   deal             Deal[]
+  lastSeen         DateTime      @default(now())
   addedOn          DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
+  deletedAt        DateTime?
 
   @@index([companyId, accountManagerId])
 }
@@ -46,6 +49,7 @@ model Task {
   description String   @db.VarChar(300)
   dueDate     DateTime
   type        TaskType
+  completed   Boolean  @default(false)
   contact     Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
   contactId   String   @db.Uuid
 
@@ -118,8 +122,9 @@ model Tag {
 model Note {
   id         String       @id @default(uuid()) @db.Uuid
   note       String       @db.VarChar(1000)
-  date       DateTime?
+  activityAt DateTime?
   attachment Attachment[]
+  status     Status?
   contact    Contact?     @relation(fields: [contactId], references: [id], onDelete: Cascade)
   contactId  String?      @db.Uuid
   deal       Deal?        @relation(fields: [dealId], references: [id], onDelete: Cascade)
@@ -131,13 +136,16 @@ model Note {
 }
 
 model Attachment {
-  id         String @id @default(uuid()) @db.Uuid
-  note       Note   @relation(fields: [noteId], references: [id], onDelete: Cascade)
-  noteId     String @db.Uuid
-  filename   String
-  mimeType   String
-  fileSize   Int
-  storageKey String @unique
+  id        String   @id @default(uuid()) @db.Uuid
+  note      Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  noteId    String   @db.Uuid
+  filename  String
+  mimeType  String
+  fileSize  Int
+  resourceType String
+  url       String   @db.VarChar(500)
+  publicId  String   @db.VarChar(255)
+  createdAt DateTime @default(now())
 
   @@index([noteId])
 }
@@ -148,6 +156,28 @@ model PhoneNumber {
   type      EmailPhoneNumberTypes @default(WORK)
   contact   Contact               @relation(fields: [contactId], references: [id], onDelete: Cascade)
   contactId String                @db.Uuid
+}
+
+model CloudinaryDeletionJob {
+  id            String                   @id @default(uuid())
+  publicId      String
+  resourceType  String
+  status        CloudinaryDeletionStatus @default(PENDING)
+  nextAttemptAt DateTime                 @default(now())
+  attempts      Int                      @default(0)
+  lastError     String?
+  createdAt     DateTime                 @default(now())
+  completedAt   DateTime?
+  lockedUntil   DateTime?
+
+  @@index([status, nextAttemptAt])
+}
+
+enum CloudinaryDeletionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  PROCESSING
 }
 
 enum EmailPhoneNumberTypes {

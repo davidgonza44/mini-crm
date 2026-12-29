@@ -1,22 +1,19 @@
 import { Router } from "express"
-import { taskControllers } from "../controllers/tasks.controllers.js"
-import { TaskRepository } from "../repositories/implementations/task.repository.js"
 import { prisma } from "../config/database.js"
-import { tasksService } from "../services/tasks.service.js"
-import {getTaskByIdValidator,  updateTaskValidator} from "../validators/tasks.validator.js"
+import { tasksController as controller } from "../container.js"
+import {getTaskByIdValidator, getTasksValidator, updateTaskValidator, createTaskValidator, deleteTaskValidator} from "../validators/tasks.validator.js"
 import { validateRequest } from "../middlewares/validateRequest.js"
 
-const tasksRoutes = Router({
+export const tasksRoutes = Router({
     mergeParams: true
 })
 
-const repository = new TaskRepository(prisma)
-const service = tasksService(repository)
-const controller = taskControllers(service) 
 
 tasksRoutes.route("/")
-    .get(controller.getTasks)
+    .get(getTasksValidator(), validateRequest ,controller.getTasks)
+    .post(createTaskValidator(), validateRequest, controller.createTask)
 
 tasksRoutes.route("/:id")
-    .get(getTaskByIdValidator , validateRequest, controller.getTaskById)
-    .put(updateTaskValidator, validateRequest)
+    .get(getTaskByIdValidator() , validateRequest, controller.getTaskById)
+    .put(updateTaskValidator(), validateRequest, controller.updateTask)
+    .delete(deleteTaskValidator(), validateRequest, controller.deleteTask)

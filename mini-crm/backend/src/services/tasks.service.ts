@@ -1,12 +1,19 @@
 import { TaskRepository } from "../repositories/implementations/task.repository.js"
 import { NotFoundError } from "../errors.js"
 import type { TaskCreateInput, TaskModel, TaskUpdateInput } from "../../generated/prisma/models.js";
-import type { IQueryParameters, ITaskRepository } from "../repositories/interfaces/task.repository.interface.js";
+import type {  ITaskRepository, ITaskQueryParameters } from "../repositories/interfaces/task.repository.interface.js";
 import type { CreateTaskPayload } from "../repositories/interfaces/task.repository.interface.js"
+import type { CreateTaskData, createTaskDto, updateTaskDto } from "./dto/task.dto.js";
 
 export const tasksService = (taskRepo : ITaskRepository) => ({
 
-    async getAllTasks(query ?: IQueryParameters){
+    async getAllTasks(query ?: ITaskQueryParameters){
+        if (query?.cursor){
+            const cursorTask = await taskRepo.getTask(query.cursor, query.contactId)  
+            if (!cursorTask){
+                throw new NotFoundError("El cursor no corresponde a una tarea de ese contacto")
+            }     
+        }
         return taskRepo.getAllTasks(query)
     },
 
@@ -18,11 +25,11 @@ export const tasksService = (taskRepo : ITaskRepository) => ({
         return task
     },
 
-    async createTask(payload: CreateTaskPayload){
-        return taskRepo.createTask(payload)
+    async createTask(dto: CreateTaskData){
+        return taskRepo.createTask(dto)
     },
 
-    async updateTask(id : string, payload: TaskUpdateInput){
+    async updateTask(id : string, payload: updateTaskDto){
         const task = await taskRepo.getTask(id)
         if (!task){
             throw new NotFoundError("La tarea no fue encontrada")
@@ -31,10 +38,10 @@ export const tasksService = (taskRepo : ITaskRepository) => ({
     },
 
     async deleteTask(id : string){
-        const task =  await taskRepo.deleteTask(id)
+        const task = await taskRepo.getTask(id)
         if (!task){
             throw new NotFoundError("La tarea no fue encontrada")
         }
-        return task
+        await taskRepo.deleteTask(id)
     }
 })
